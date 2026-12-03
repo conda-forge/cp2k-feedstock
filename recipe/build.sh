@@ -1,6 +1,20 @@
 #!/bin/bash
 set -ex
 
+# scalapack.pc requires the pkg-config modules mpi, lapack, and blas which are not provided
+# by conda-forge (only mpich.pc/ompi.pc and openblas.pc), thus provide them via a shim directory.
+# The mpi module is left empty, because MPI is linked via FindMPI and mpich.pc would add libraries
+# like -lfabric whose unversioned libfabric.so is not present in the host environment.
+mkdir -p "${SRC_DIR}/pc-shim"
+cat > "${SRC_DIR}/pc-shim/mpi.pc" << EOF
+Name: mpi
+Description: MPI (linked via CMake FindMPI)
+Version: 0
+EOF
+ln -sf "${PREFIX}/lib/pkgconfig/openblas.pc" "${SRC_DIR}/pc-shim/lapack.pc"
+ln -sf "${PREFIX}/lib/pkgconfig/openblas.pc" "${SRC_DIR}/pc-shim/blas.pc"
+export PKG_CONFIG_PATH="${SRC_DIR}/pc-shim:${PKG_CONFIG_PATH}"
+
 # FindMPI cannot execute its try_run() checks when cross-compiling
 if [[ "${CONDA_BUILD_CROSS_COMPILATION:-}" == "1" ]]; then
   CMAKE_ARGS="${CMAKE_ARGS} -DMPI_RUN_RESULT_C_libver_mpi_normal=0 -DMPI_RUN_RESULT_C_libver_mpi_normal__TRYRUN_OUTPUT="
