@@ -1,0 +1,14 @@
+Subject: [PATCH] Update CH3-rsLDAlrMP2 reference energy for Libxc >= 7.2
+
+Libxc 7.2.0/7.2.1 changed the spin-polarized range-separated LDA energy
+for CH3-rsLDAlrMP2 by -0.002842 Ha (see cp2k/cp2k#6884). Update the
+v2026.2 regression test reference value accordingly.
+---
+--- a/tests/QS/regtest-rs-dhft/TEST_FILES.toml
++++ b/tests/QS/regtest-rs-dhft/TEST_FILES.toml
+@@ -1,4 +1,4 @@
+-"CH3-rsLDAlrMP2.inp"                    = [{matcher="M011", tol=1e-8, ref=-7.337744306690559}]
++"CH3-rsLDAlrMP2.inp"                    = [{matcher="M011", tol=2e-8, ref=-7.340586990610704}]
+ "H2O-rsLDAlrMP2.inp"                    = [{matcher="M011", tol=1e-8, ref=-17.138844102419636}]
+ "H2O-B2P3LYP.inp"                       = [{matcher="M011", tol=1e-8, ref=-17.030982292980237}]
+ #EOF
