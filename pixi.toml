@@ -5,114 +5,77 @@
 
 [workspace]
 name = "cp2k-feedstock"
-version = "2026.6.14"  # conda-smithy version used to generate this file
+version = "2026.12.2"  # conda-smithy version used to generate this file
 description = "Pixi configuration for conda-forge/cp2k-feedstock"
 authors = ["@conda-forge/cp2k"]
 channels = ["conda-forge"]
 platforms = ["linux-64", "linux-aarch64", "osx-64", "win-64"]
 requires-pixi = ">=0.59.0"
 
-[dependencies]
-conda-build = ">=26.3"
-conda-forge-ci-setup = "4.*"
-rattler-build = "*"
-
-[tasks.inspect-all]
-cmd = "inspect_artifacts --all-packages"
-description = "List contents of all packages found in rattler-build build directory."
-[tasks.build]
-cmd = "rattler-build build --recipe recipe"
-description = "Build cp2k-feedstock directly (without setup scripts), no particular variant specified"
-[tasks."build-linux_64_hdf51.14.6mpimpich"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/linux_64_hdf51.14.6mpimpich.yaml"
-description = "Build cp2k-feedstock with variant linux_64_hdf51.14.6mpimpich directly (without setup scripts)"
-[tasks."inspect-linux_64_hdf51.14.6mpimpich"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/linux_64_hdf51.14.6mpimpich.yaml"
-description = "List contents of cp2k-feedstock packages built for variant linux_64_hdf51.14.6mpimpich"
-[tasks."build-linux_64_hdf51.14.6mpiopenmpi"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/linux_64_hdf51.14.6mpiopenmpi.yaml"
-description = "Build cp2k-feedstock with variant linux_64_hdf51.14.6mpiopenmpi directly (without setup scripts)"
-[tasks."inspect-linux_64_hdf51.14.6mpiopenmpi"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/linux_64_hdf51.14.6mpiopenmpi.yaml"
-description = "List contents of cp2k-feedstock packages built for variant linux_64_hdf51.14.6mpiopenmpi"
-[tasks."build-linux_64_hdf52mpimpich"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/linux_64_hdf52mpimpich.yaml"
-description = "Build cp2k-feedstock with variant linux_64_hdf52mpimpich directly (without setup scripts)"
-[tasks."inspect-linux_64_hdf52mpimpich"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/linux_64_hdf52mpimpich.yaml"
-description = "List contents of cp2k-feedstock packages built for variant linux_64_hdf52mpimpich"
-[tasks."build-linux_64_hdf52mpiopenmpi"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/linux_64_hdf52mpiopenmpi.yaml"
-description = "Build cp2k-feedstock with variant linux_64_hdf52mpiopenmpi directly (without setup scripts)"
-[tasks."inspect-linux_64_hdf52mpiopenmpi"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/linux_64_hdf52mpiopenmpi.yaml"
-description = "List contents of cp2k-feedstock packages built for variant linux_64_hdf52mpiopenmpi"
-[tasks."build-osx_64_hdf51.14.6mpimpich"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/osx_64_hdf51.14.6mpimpich.yaml"
-description = "Build cp2k-feedstock with variant osx_64_hdf51.14.6mpimpich directly (without setup scripts)"
-[tasks."inspect-osx_64_hdf51.14.6mpimpich"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/osx_64_hdf51.14.6mpimpich.yaml"
-description = "List contents of cp2k-feedstock packages built for variant osx_64_hdf51.14.6mpimpich"
-[tasks."build-osx_64_hdf51.14.6mpiopenmpi"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/osx_64_hdf51.14.6mpiopenmpi.yaml"
-description = "Build cp2k-feedstock with variant osx_64_hdf51.14.6mpiopenmpi directly (without setup scripts)"
-[tasks."inspect-osx_64_hdf51.14.6mpiopenmpi"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/osx_64_hdf51.14.6mpiopenmpi.yaml"
-description = "List contents of cp2k-feedstock packages built for variant osx_64_hdf51.14.6mpiopenmpi"
-[tasks."build-osx_64_hdf52mpimpich"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/osx_64_hdf52mpimpich.yaml"
-description = "Build cp2k-feedstock with variant osx_64_hdf52mpimpich directly (without setup scripts)"
-[tasks."inspect-osx_64_hdf52mpimpich"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/osx_64_hdf52mpimpich.yaml"
-description = "List contents of cp2k-feedstock packages built for variant osx_64_hdf52mpimpich"
-[tasks."build-osx_64_hdf52mpiopenmpi"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/osx_64_hdf52mpiopenmpi.yaml"
-description = "Build cp2k-feedstock with variant osx_64_hdf52mpiopenmpi directly (without setup scripts)"
-[tasks."inspect-osx_64_hdf52mpiopenmpi"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/osx_64_hdf52mpiopenmpi.yaml"
-description = "List contents of cp2k-feedstock packages built for variant osx_64_hdf52mpiopenmpi"
-[tasks."build-osx_arm64_hdf51.14.6mpimpich"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/osx_arm64_hdf51.14.6mpimpich.yaml"
-description = "Build cp2k-feedstock with variant osx_arm64_hdf51.14.6mpimpich directly (without setup scripts)"
-[tasks."inspect-osx_arm64_hdf51.14.6mpimpich"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/osx_arm64_hdf51.14.6mpimpich.yaml"
-description = "List contents of cp2k-feedstock packages built for variant osx_arm64_hdf51.14.6mpimpich"
-[tasks."build-osx_arm64_hdf51.14.6mpiopenmpi"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/osx_arm64_hdf51.14.6mpiopenmpi.yaml"
-description = "Build cp2k-feedstock with variant osx_arm64_hdf51.14.6mpiopenmpi directly (without setup scripts)"
-[tasks."inspect-osx_arm64_hdf51.14.6mpiopenmpi"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/osx_arm64_hdf51.14.6mpiopenmpi.yaml"
-description = "List contents of cp2k-feedstock packages built for variant osx_arm64_hdf51.14.6mpiopenmpi"
-[tasks."build-osx_arm64_hdf52mpimpich"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/osx_arm64_hdf52mpimpich.yaml"
-description = "Build cp2k-feedstock with variant osx_arm64_hdf52mpimpich directly (without setup scripts)"
-[tasks."inspect-osx_arm64_hdf52mpimpich"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/osx_arm64_hdf52mpimpich.yaml"
-description = "List contents of cp2k-feedstock packages built for variant osx_arm64_hdf52mpimpich"
-[tasks."build-osx_arm64_hdf52mpiopenmpi"]
-cmd = "rattler-build build --recipe recipe -m .ci_support/osx_arm64_hdf52mpiopenmpi.yaml"
-description = "Build cp2k-feedstock with variant osx_arm64_hdf52mpiopenmpi directly (without setup scripts)"
-[tasks."inspect-osx_arm64_hdf52mpiopenmpi"]
-cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/osx_arm64_hdf52mpiopenmpi.yaml"
-description = "List contents of cp2k-feedstock packages built for variant osx_arm64_hdf52mpiopenmpi"
-
-[feature.smithy.dependencies]
-conda-smithy = "*"
-[feature.smithy.tasks.build-locally]
-cmd = "python ./build-locally.py"
+[tasks.build-locally]
+cmd = "pixi exec --force-reinstall --list='^python$' python ./build-locally.py"
 description = "Build packages locally using the same setup scripts used in conda-forge's CI"
-[feature.smithy.tasks.smithy]
-cmd = "conda-smithy"
+[tasks.smithy]
+cmd = "pixi exec --force-reinstall --list='^conda-smithy$' conda-smithy"
 description = "Run conda-smithy. Pass necessary arguments."
-[feature.smithy.tasks.rerender]
-cmd = "conda-smithy rerender"
+[tasks.rerender]
+cmd = "pixi exec --force-reinstall --list='^conda-smithy$' conda-smithy rerender"
 description = "Rerender the feedstock."
-[feature.smithy.tasks.lint]
-cmd = "conda-smithy lint --conda-forge recipe"
+
+[tasks.lint]
+cmd = "pixi exec --list='^conda-smithy$' conda-smithy lint --conda-forge recipe"
 description = "Lint the feedstock recipe"
 
-[environments]
-smithy = ["smithy"]
+[feature.build.dependencies]
+conda-build = ">=26.3"
+conda-forge-ci-setup = "4.*"
+python = "3.14.*"
+rattler-build = "*"
 
-# This is a copy of default, to be enabled by build_steps.sh during Docker builds
-# __PLATFORM_SPECIFIC_ENV__ = []
+[feature.build.tasks.inspect-all]
+cmd = "inspect_artifacts --all-packages"
+description = "List contents of all packages found in rattler-build build directory."
+[feature.build.tasks.build]
+cmd = "rattler-build build --recipe recipe"
+description = "Build cp2k-feedstock directly (without setup scripts), no particular variant specified"
+[feature.build.tasks."build-linux_64_mpimpich"]
+cmd = "rattler-build build --recipe recipe -m .ci_support/linux_64_mpimpich.yaml --target-platform linux-64"
+description = "Build cp2k-feedstock with variant linux_64_mpimpich directly (without setup scripts)"
+[feature.build.tasks."debug-linux_64_mpimpich"]
+cmd = "rattler-build debug setup --recipe recipe -m .ci_support/linux_64_mpimpich.yaml --target-platform linux-64"
+description = "Debug cp2k-feedstock with variant linux_64_mpimpich directly (without setup scripts)"
+[feature.build.tasks."inspect-linux_64_mpimpich"]
+cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/linux_64_mpimpich.yaml"
+description = "List contents of cp2k-feedstock packages built for variant linux_64_mpimpich"
+[feature.build.tasks."build-linux_64_mpiopenmpi"]
+cmd = "rattler-build build --recipe recipe -m .ci_support/linux_64_mpiopenmpi.yaml --target-platform linux-64"
+description = "Build cp2k-feedstock with variant linux_64_mpiopenmpi directly (without setup scripts)"
+[feature.build.tasks."debug-linux_64_mpiopenmpi"]
+cmd = "rattler-build debug setup --recipe recipe -m .ci_support/linux_64_mpiopenmpi.yaml --target-platform linux-64"
+description = "Debug cp2k-feedstock with variant linux_64_mpiopenmpi directly (without setup scripts)"
+[feature.build.tasks."inspect-linux_64_mpiopenmpi"]
+cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/linux_64_mpiopenmpi.yaml"
+description = "List contents of cp2k-feedstock packages built for variant linux_64_mpiopenmpi"
+[feature.build.tasks."build-linux_aarch64_mpimpich"]
+cmd = "rattler-build build --recipe recipe -m .ci_support/linux_aarch64_mpimpich.yaml --target-platform linux-aarch64"
+description = "Build cp2k-feedstock with variant linux_aarch64_mpimpich directly (without setup scripts)"
+[feature.build.tasks."debug-linux_aarch64_mpimpich"]
+cmd = "rattler-build debug setup --recipe recipe -m .ci_support/linux_aarch64_mpimpich.yaml --target-platform linux-aarch64"
+description = "Debug cp2k-feedstock with variant linux_aarch64_mpimpich directly (without setup scripts)"
+[feature.build.tasks."inspect-linux_aarch64_mpimpich"]
+cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/linux_aarch64_mpimpich.yaml"
+description = "List contents of cp2k-feedstock packages built for variant linux_aarch64_mpimpich"
+[feature.build.tasks."build-linux_aarch64_mpiopenmpi"]
+cmd = "rattler-build build --recipe recipe -m .ci_support/linux_aarch64_mpiopenmpi.yaml --target-platform linux-aarch64"
+description = "Build cp2k-feedstock with variant linux_aarch64_mpiopenmpi directly (without setup scripts)"
+[feature.build.tasks."debug-linux_aarch64_mpiopenmpi"]
+cmd = "rattler-build debug setup --recipe recipe -m .ci_support/linux_aarch64_mpiopenmpi.yaml --target-platform linux-aarch64"
+description = "Debug cp2k-feedstock with variant linux_aarch64_mpiopenmpi directly (without setup scripts)"
+[feature.build.tasks."inspect-linux_aarch64_mpiopenmpi"]
+cmd = "inspect_artifacts --recipe-dir recipe -m .ci_support/linux_aarch64_mpiopenmpi.yaml"
+description = "List contents of cp2k-feedstock packages built for variant linux_aarch64_mpiopenmpi"
+
+[environments]
+build = ["build"]
+# This is a copy of 'build', to be enabled by build_steps.sh during Docker builds
+# __PLATFORM_SPECIFIC_ENV__ = ["build"]

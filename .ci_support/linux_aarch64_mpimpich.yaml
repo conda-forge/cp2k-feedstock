@@ -1,7 +1,13 @@
+DOCKER_PLATFORM:
+- linux/aarch64
 c_compiler:
 - gcc
 c_compiler_version:
-- '14'
+- '15'
+c_stdlib:
+- sysroot
+c_stdlib_version:
+- '2.28'
 channel_sources:
 - conda-forge
 channel_targets:
@@ -9,17 +15,15 @@ channel_targets:
 cxx_compiler:
 - gxx
 cxx_compiler_version:
-- '14'
+- '15'
 docker_image:
-- quay.io/condaforge/linux-anvil-x86_64:alma9
+- quay.io/condaforge/linux-anvil-aarch64:alma10
 fortran_compiler:
 - gfortran
 fortran_compiler_version:
-- '14'
-hdf5:
-- 1.14.6
-libxsmm:
-- '1'
+- '15'
+libboost_devel:
+- '1.90'
 mpi:
 - mpich
 mpich:
@@ -27,8 +31,10 @@ mpich:
 openmpi:
 - '5'
 target_platform:
-- linux-64
+- linux-aarch64
 zip_keys:
 - - c_compiler_version
   - cxx_compiler_version
   - fortran_compiler_version
+zlib:
+- '1'

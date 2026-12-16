@@ -1,3 +1,6 @@
+hdf5:
+  - 2
+
 mpi:
   - mpich
   - openmpi
@@ -7,3 +10,11 @@ mpich:
 
 openmpi:
   - 5
+
+c_stdlib:
+  - sysroot                   # [linux]
+  - macosx_deployment_target  # [osx]
+
+c_stdlib_version:
+  - 2.28                      # [linux]
+  - 12.0                      # [osx]

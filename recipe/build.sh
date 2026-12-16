@@ -1,74 +1,58 @@
 #!/bin/bash
 set -ex
 
-if [[ "${mpi}" == "openmpi" ]]; then
-  CP2K_USE_ELPA="ON"
-  export OMPI_ALLOW_RUN_AS_ROOT=1
-  export OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
-  export OMPI_MCA_plm_rsh_agent=/bin/false
-  TARGET="$PREFIX/include/elpa_openmp/modules/modules"
-  if [ -d ${TARGET} ] ; then
-    echo "${TARGET} exists."
-  else
-    WORKDIR=$(realpath $(pwd))
-    cd $(dirname ${TARGET})
-    ln -s . modules
-    cd ${WORKDIR}
-    ls ${TARGET}
-  fi
-else
-  CP2K_USE_ELPA="OFF"
+# scalapack.pc requires the pkg-config modules mpi, lapack, and blas which are not provided
+# by conda-forge (only mpich.pc/ompi.pc and openblas.pc), thus provide them via a shim directory.
+# The mpi module is left empty, because MPI is linked via FindMPI and mpich.pc would add libraries
+# like -lfabric whose unversioned libfabric.so is not present in the host environment.
+mkdir -p "${SRC_DIR}/pc-shim"
+cat > "${SRC_DIR}/pc-shim/mpi.pc" << EOF
+Name: mpi
+Description: MPI (linked via CMake FindMPI)
+Version: 0
+EOF
+ln -sf "${PREFIX}/lib/pkgconfig/openblas.pc" "${SRC_DIR}/pc-shim/lapack.pc"
+ln -sf "${PREFIX}/lib/pkgconfig/openblas.pc" "${SRC_DIR}/pc-shim/blas.pc"
+export PKG_CONFIG_PATH="${SRC_DIR}/pc-shim:${PKG_CONFIG_PATH}"
+
+# On macOS the GNU Fortran runtime (libgfortran, libemutls_w, libheapt_w, ...)
+# lives under a gcc-version-specific subdirectory that is not on the default
+# linker search path.
+if [[ "$(uname)" == "Darwin" ]]; then
+  GFORTRAN_LIBDIR="$(dirname "$("${FC}" -print-file-name=libgfortran.dylib)")"
+  export LDFLAGS="${LDFLAGS} -L${GFORTRAN_LIBDIR}"
 fi
 
-if [[ "${target_platform}" == "linux-64" ]]; then
-  CP2K_USE_LIBXSMM="ON"
-  CP2K_USE_PLUMED="ON"
-else
-  CP2K_USE_PLUMED="OFF"
-  CP2K_USE_LIBXSMM="OFF"
-
-  # Avoid trying to access /proc/self/statm on macOS
-  #   Ref: https://github.com/cp2k/cp2k/pull/4677
-  export FFLAGS="-D__NO_STATM_ACCESS ${FFLAGS}"
-  export FFLAGS="-D__MACOSX ${FFLAGS}"
-
-  if [[ "${target_platform}" == "osx-arm64" ]]; then
-    # fix for:
-    #   CMake Error: try_run() invoked in cross-compiling mode, please set the following cache variables appropriately:
-    # │ │    MPI_RUN_RESULT_CXX_libver_mpi_normal (advanced)
-    # │ │    MPI_RUN_RESULT_CXX_libver_mpi_normal__TRYRUN_OUTPUT (advanced)
-    # │ │ For details see $SRC_DIR/build/TryRunResults.cmake
-    CMAKE_ARGS="${CMAKE_ARGS} -DMPI_RUN_RESULT_CXX_libver_mpi_normal__TRYRUN_OUTPUT='' "
-    CMAKE_ARGS="${CMAKE_ARGS} -DMPI_RUN_RESULT_CXX_libver_mpi_normal=0 "
-    MCPU="native"
-  else
-    MCPU="native"
-  fi
-
-  # -- Apple Silicon + GCC: -march=native expands internally
-  # to -march=apple-m1 (invalid). Use -mcpu=${MCPU} instead.
-  sed -i.bak "s#-march=native;-mtune=native#-mcpu=${MCPU}#g" cmake/CompilerConfiguration.cmake
+# FindMPI cannot execute its try_run() checks when cross-compiling
+if [[ "${CONDA_BUILD_CROSS_COMPILATION:-}" == "1" ]]; then
+  CMAKE_ARGS="${CMAKE_ARGS} -DMPI_RUN_RESULT_C_libver_mpi_normal=0 -DMPI_RUN_RESULT_C_libver_mpi_normal__TRYRUN_OUTPUT="
+  CMAKE_ARGS="${CMAKE_ARGS} -DMPI_RUN_RESULT_CXX_libver_mpi_normal=0 -DMPI_RUN_RESULT_CXX_libver_mpi_normal__TRYRUN_OUTPUT="
 fi
 
+# The Release build type uses -march=native which would tie the binaries to the CPU of the build host
+CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_BUILD_TYPE=Generic"
 
 # Build CP2K
-export PKG_CONFIG_PATH="${PREFIX}/lib:${PKG_CONFIG_PATH}"
+# CMAKE_INSTALL_LIBDIR needs the PATH type, because the untyped value from CMAKE_ARGS
+# would be turned into a path relative to the work dir by the CACHE PATH definition of CP2K
 cmake -B build -S . \
   ${CMAKE_ARGS} \
+  -DCMAKE_INSTALL_LIBDIR:PATH="lib" \
   -DCP2K_BLAS_VENDOR="OpenBLAS" \
-  -DCP2K_USE_COSMA="ON" \
   -DCP2K_USE_EVERYTHING="OFF" \
+  -DCP2K_USE_COSMA="ON" \
   -DCP2K_USE_DFTD4="OFF" \
-  -DCP2K_USE_ELPA="${CP2K_USE_ELPA}" \
+  -DCP2K_USE_ELPA="ON" \
   -DCP2K_USE_FFTW3="ON" \
   -DCP2K_USE_HDF5="ON" \
   -DCP2K_USE_LIBINT2="ON" \
   -DCP2K_USE_LIBTORCH="ON" \
   -DCP2K_USE_LIBXC="ON" \
-  -DCP2K_USE_LIBXSMM="${CP2K_USE_LIBXSMM}" \
+  -DCP2K_USE_LIBXS="ON" \
+  -DCP2K_USE_LIBXSMM="ON" \
   -DCP2K_USE_MPI="ON" \
   -DCP2K_USE_MPI_F08="ON" \
-  -DCP2K_USE_PLUMED="${CP2K_USE_PLUMED}" \
+  -DCP2K_USE_PLUMED="ON" \
   -DCP2K_USE_SIRIUS="ON" \
   -DCP2K_USE_SPGLIB="ON" \
   -DCP2K_USE_SPLA="ON" \
@@ -77,17 +61,5 @@ cmake -B build -S . \
   -GNinja
 cmake --build build --parallel "${CPU_COUNT}"
 cmake --install build
-ln -sf cp2k.psmp "${PREFIX}/bin/cp2k.popt"
+
 ln -sf cp2k.psmp "${PREFIX}/bin/cp2k"
-
-# Restrict UCX to TCP (disable high-performance transports)
-export UCX_TLS=self,tcp
-
-# Run CP2K regression tests
-export CP2K_DATA_DIR="${PREFIX}/share/cp2k/data"
-export OMP_STACKSIZE=256M
-${PREFIX}/bin/cp2k -v
-"${PWD}/tests/do_regtest.py" "${PREFIX}/bin" "psmp" \
-  --maxtasks "${CPU_COUNT}" \
-  --smoketest \
-  --workbasedir "${BUILD_PREFIX}"

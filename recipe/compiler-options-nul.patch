@@ -1,0 +1,40 @@
+From 86e6b6ab8b5a9478c9f136944a0cd8904b1cb911 Mon Sep 17 00:00:00 2001
+From: Matthias Krack <matthias.krack@psi.ch>
+Date: Thu, 8 Oct 2026 16:44:37 +0200
+Subject: [PATCH] Add trailing NUL character to compiler options string (#6211)
+
+The trailing NUL character bounds the in-place prefix replacement of
+package managers like conda to this string, which would otherwise shift
+and corrupt the subsequent string literals in the binary.
+(Backported to v2026.2)
+---
+--- a/src/start/cp2k.F
++++ b/src/start/cp2k.F
+@@ -58,6 +58,7 @@
+    USE input_cp2k,                      ONLY: create_cp2k_root_section
+    USE input_section_types,             ONLY: section_release,&
+                                               section_type
++   USE iso_c_binding,                   ONLY: C_NULL_CHAR
+    USE iso_fortran_env,                 ONLY: compiler_options,&
+                                               compiler_version
+    USE kinds,                           ONLY: default_path_length
+@@ -330,12 +331,16 @@
+                WRITE (output_unit, "(T2,A)") cp2k_version, &
+                   "Source code revision "//TRIM(compile_revision), &
+                   TRIM(cp2k_flags())
+-               compiler_options_string = compiler_options()
++               ! The trailing NUL character bounds the in-place prefix replacement of
++               ! package managers like conda to this string, which would otherwise
++               ! shift and corrupt the subsequent string literals in the binary
++               compiler_options_string = compiler_options()//C_NULL_CHAR
++               l = INDEX(compiler_options_string, C_NULL_CHAR) - 1
+                WRITE (output_unit, "(T2,A,A)") "compiler: ", compiler_version()
+                WRITE (output_unit, "(T2,A)") "compiler options:"
+-               DO i = 0, (LEN(compiler_options_string) - 1)/68
++               DO i = 0, (l - 1)/68
+                   WRITE (output_unit, "(T4,A)") &
+-                     compiler_options_string(i*68 + 1:MIN(LEN(compiler_options_string), (i + 1)*68))
++                     compiler_options_string(i*68 + 1:MIN(l, (i + 1)*68))
+                END DO
+                DEALLOCATE (compiler_options_string)
+             END IF

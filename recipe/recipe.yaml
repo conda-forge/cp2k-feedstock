@@ -2,74 +2,89 @@ schema_version: 1
 
 context:
   name: cp2k
-  version: "2026.1"
+  version: "2026.2"
   mpi_prefix: "mpi_${{ mpi }}"
+  # Prefer the mpich variant over the openmpi variant in the solver
+  build_number: ${{ 12 + (100 if mpi == "mpich" else 0) }}
 
 package:
-  name: ${{ name|lower }}
+  name: ${{ name }}
   version: ${{ version }}
 
 source:
   - url: https://github.com/${{ name }}/${{ name }}/releases/download/v${{ version }}/${{ name }}-${{ version }}.tar.bz2
-    sha256: 4364c74bcffaa474bc234e11686b09550e4d06932acf2147a341e4f7679dd88e
+    sha256: f9bd86f580f57a53a0768c0045d1417f9f9a1d66d851ed7f662f496200043373
+    patches:
+      - compiler-options-nul.patch
+      - elpa-modules-include-dir.patch
 
 build:
-  number: 14
+  number: ${{ build_number }}
   script: build.sh
-  string: mpi_${{ mpi }}_h${{ hash }}_${{ build_number }}
+  string: ${{ mpi_prefix }}_h${{ hash }}_${{ build_number }}
   skip:
     - win
-    - aarch64
-    - osx and ${{ mpi }} == "mpich"
 
 requirements:
   build:
     - ${{ compiler("c") }}
+    - ${{ stdlib("c") }}
     - ${{ compiler("cxx") }}
     - ${{ compiler("fortran") }}
-    - ${{ mpi }}
+    # The MPI compiler wrappers are only needed in the build environment when cross-compiling
+    - if: build_platform != target_platform
+      then: ${{ mpi }}
+    - if: osx
+      then: llvm-openmp
     - cmake >=3.27
     - ninja >=1.13
-    - pkg-config
+    - pkgconf
   host:
     - ${{ mpi }}
-    - cmake >=3.27
-    - "cosma-scalapack * *${{ mpi_prefix }}_*"
-    - "dbcsr >=2.9 *${{ mpi_prefix }}_*"
+    - if: osx
+      then: llvm-openmp
+    # Boost headers are required by the CMake config of libint2
+    - libboost-devel
+    - "cosma-scalapack >=2.8 *${{ mpi_prefix }}_*"
+    - "dbcsr >=2.10 *${{ mpi_prefix }}_*"
+    - eigen
+    - "elpa >=2026.02.002 *${{ mpi_prefix }}_*"
     - "fftw * *${{ mpi_prefix }}_*"
-    - hdf5
+    - "hdf5 * *${{ mpi_prefix }}_*"
     - libint
     - libint-fortran-devel
-    - "libtorch >=2.7.1 *cpu_generic_*"
-    - "libxc >=7.0.0 *cpu_*"
+    - "libtorch >=2.12 *cpu_generic_*"
+    - "libxc >=7.0 *cpu_*"
+    - "libxs ==1.0.0"
+    - "libxsmm ==2.0.0"
     - "openblas * *openmp_*"
+    - "plumed >=2.10 *${{ mpi_prefix }}_*"
     - scalapack
-    - "sirius * *${{ mpi_prefix }}_*"
-    - "spfft * ${{ mpi_prefix }}_*"
-    - "spla * ${{ mpi_prefix }}_*"
-    - spglib
-    #   - tblite
-    - trexio
-    - if: linux
-      then:
-        - libxsmm
-        - "plumed >=2.9.2 *${{ mpi_prefix }}_*"
-    - if: mpi == "openmpi"
-      then:
-        - "elpa >=2024.05.001 *${{ mpi_prefix }}_*"
+    - "sirius >=7.11,<7.12 *${{ mpi_prefix }}_*"
+    - "spfft >=1.1 ${{ mpi_prefix }}_*"
+    - "spla >=1.6 ${{ mpi_prefix }}_*"
+    - spglib >=2.7
+    # tblite
+    - trexio >=2.5,<2.7
+    - zlib
+  ignore_run_exports:
+    from_package:
+      # CP2K does not link against the compiled Boost libraries
+      - libboost-devel
   run:
-    - ${{ mpi }}
-    - "cosma-scalapack * *${{ mpi_prefix }}_*"
-    - "dbcsr >=2.9 *${{ mpi_prefix }}_*"
+    - "cosma-scalapack >=2.8 *${{ mpi_prefix }}_*"
+    - "elpa >=2026.02.002 *${{ mpi_prefix }}_*"
     - "fftw * *${{ mpi_prefix }}_*"
-    - "libtorch >=2.7.1 *cpu_generic_*"
+    - "libtorch >=2.12 *cpu_generic_*"
+    - "libxc >=7.0 *cpu_*"
+    - "libxs ==1.0.0"
+    - "libxsmm ==2.0.0"
     - "openblas * *openmp_*"
-    - if: linux
-      then:
-        - "plumed >=2.9.2 *${{ mpi_prefix }}_*"
-    - "sirius * *${{ mpi_prefix }}_*"
-    - "spfft * ${{ mpi_prefix }}_*"
-    - "spla * ${{ mpi_prefix }}_*"
+    - "plumed >=2.10 *${{ mpi_prefix }}_*"
+    - "sirius >=7.11,<7.12 *${{ mpi_prefix }}_*"
+    - "spfft >=1.1 ${{ mpi_prefix }}_*"
+    - "spla >=1.6 ${{ mpi_prefix }}_*"
+    - trexio >=2.5,<2.7
 
 tests:
   - package_contents:
@@ -77,12 +92,43 @@ tests:
         - cp2k.psmp
         - cp2k.popt
         - cp2k
+      lib:
+        - libcp2k
   - script:
-      - cp2k -h
+      - cp2k -h -v
+  - script:
+      # Allow mpiexec as root in CI (ignored by MPICH)
+      - export OMPI_ALLOW_RUN_AS_ROOT=1
+      - export OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
+      - export OMPI_MCA_plm_rsh_agent=/bin/false
+      # Avoid libfabric sockets busy-polling (MPICH) and shared-memory issues (Open MPI) on macOS CI
+      - if: osx
+        then:
+          - export FI_PROVIDER="^sockets"
+          - export HYDRA_LAUNCHER=fork
+          - export OMPI_MCA_btl=self,tcp
+          - export OMPI_MCA_btl_sm_single_copy_mechanism=none
+          - export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
+      # Restrict UCX to TCP (disable high-performance transports)
+      - export UCX_TLS=self,tcp
+      # Run CP2K regression tests
+      - export CP2K_DATA_DIR="${PREFIX}/share/cp2k/data"
+      - export OMP_STACKSIZE=256M
+      # Run only the unit tests for linux-aarch64, because the smoke test is too slow under emulation
+      - if: target_platform == "linux-aarch64"
+        then: python tests/do_regtest.py "${PREFIX}/bin" psmp --maxtasks "${CPU_COUNT:-4}" --skip_regtests --workbasedir "${PWD}/regtesting"
+        else: python tests/do_regtest.py "${PREFIX}/bin" psmp --maxtasks "${CPU_COUNT:-4}" --smoketest --workbasedir "${PWD}/regtesting"
+    requirements:
+      run:
+        - python >=3.11
+    files:
+      source:
+        - src/grid/sample_tasks/
+        - tests/
 
 about:
   homepage: https://www.cp2k.org
-  license: GPL-2.0-only
+  license: GPL-2.0-or-later
   license_family: GPL
   license_file: LICENSE
   summary: Quantum chemistry and solid state physics software package
