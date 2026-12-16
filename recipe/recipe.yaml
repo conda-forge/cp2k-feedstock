@@ -113,6 +113,11 @@ tests:
           - export HYDRA_LAUNCHER=fork
           - export OMPI_MCA_btl_sm_single_copy_mechanism=none
           - export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
+      # Work around MPICH 5.0.2 ch4/posix iqueue bug on osx-arm64 (pmodels/mpich#8169, fixed in 4ccb85cc):
+      # MAX_ALIGNMENT=8 splits 16-byte MPI_DOUBLE_COMPLEX elements across cells during BLACS MPI_PACKED receives.
+      - if: target_platform == "osx-arm64" and mpi == "mpich"
+        then:
+          - export MPIR_CVAR_NOLOCAL=1
       # Restrict UCX to TCP (disable high-performance transports)
       - export UCX_TLS=self,tcp
       # Run CP2K regression tests
