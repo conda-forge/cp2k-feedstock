@@ -32,6 +32,14 @@ fi
 # The Release build type uses -march=native which would tie the binaries to the CPU of the build host
 CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_BUILD_TYPE=Generic"
 
+# conda-forge's cross-compiled elpa 2026.02.002 for osx-arm64 returns NaN for larger matrices;
+# fall back to ScaLAPACK on osx-arm64 until elpa is fixed upstream.
+if [[ "${target_platform}" == "osx-arm64" ]]; then
+  CP2K_USE_ELPA="OFF"
+else
+  CP2K_USE_ELPA="ON"
+fi
+
 # Build CP2K
 # CMAKE_INSTALL_LIBDIR needs the PATH type, because the untyped value from CMAKE_ARGS
 # would be turned into a path relative to the work dir by the CACHE PATH definition of CP2K
@@ -42,7 +50,7 @@ cmake -B build -S . \
   -DCP2K_USE_EVERYTHING="OFF" \
   -DCP2K_USE_COSMA="ON" \
   -DCP2K_USE_DFTD4="OFF" \
-  -DCP2K_USE_ELPA="ON" \
+  -DCP2K_USE_ELPA="${CP2K_USE_ELPA}" \
   -DCP2K_USE_FFTW3="ON" \
   -DCP2K_USE_HDF5="ON" \
   -DCP2K_USE_LIBINT2="ON" \

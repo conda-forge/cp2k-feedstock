@@ -50,7 +50,9 @@ requirements:
     - "cosma-scalapack >=2.8 *${{ mpi_prefix }}_*"
     - "dbcsr >=2.10 *${{ mpi_prefix }}_*"
     - eigen
-    - "elpa >=2026.02.002 *${{ mpi_prefix }}_*"
+    # conda-forge's cross-compiled elpa 2026.02.002 for osx-arm64 returns NaN for larger matrices
+    - if: target_platform != "osx-arm64"
+      then: "elpa >=2026.02.002 *${{ mpi_prefix }}_*"
     - "fftw * *${{ mpi_prefix }}_*"
     - "hdf5 * *${{ mpi_prefix }}_*"
     - libint
@@ -75,7 +77,8 @@ requirements:
       - libboost-devel
   run:
     - "cosma-scalapack >=2.8 *${{ mpi_prefix }}_*"
-    - "elpa >=2026.02.002 *${{ mpi_prefix }}_*"
+    - if: target_platform != "osx-arm64"
+      then: "elpa >=2026.02.002 *${{ mpi_prefix }}_*"
     - "fftw * *${{ mpi_prefix }}_*"
     - "libtorch >=2.12 *cpu_generic_*"
     - "libxc >=7.2 *cpu_*"
@@ -103,13 +106,11 @@ tests:
       - export OMPI_ALLOW_RUN_AS_ROOT=1
       - export OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
       - export OMPI_MCA_plm_rsh_agent=/bin/false
-      # Avoid libfabric sockets busy-polling (MPICH) and shared-memory / virtual-NIC issues (Open MPI) on macOS CI
+      # Avoid libfabric sockets busy-polling (MPICH) and shared-memory issues (Open MPI) on macOS CI
       - if: osx
         then:
           - export FI_PROVIDER=tcp
           - export HYDRA_LAUNCHER=fork
-          - export OMPI_MCA_btl=self,tcp
-          - export OMPI_MCA_btl_tcp_if_include=lo0
           - export OMPI_MCA_btl_sm_single_copy_mechanism=none
           - export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
       # Restrict UCX to TCP (disable high-performance transports)
