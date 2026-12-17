@@ -5,7 +5,7 @@ context:
   version: "2026.2"
   mpi_prefix: "mpi_${{ mpi }}"
   # Prefer the mpich variant over the openmpi variant in the solver
-  build_number: ${{ 11 + (100 if mpi == "mpich" else 0) }}
+  build_number: ${{ 12 + (100 if mpi == "mpich" else 0) }}
 
 package:
   name: ${{ name }}
@@ -16,14 +16,15 @@ source:
     sha256: f9bd86f580f57a53a0768c0045d1417f9f9a1d66d851ed7f662f496200043373
     patches:
       - compiler-options-nul.patch
+      - cxx-stdlib-macos.patch
       - elpa-modules-include-dir.patch
+      - libxc-7.2-regtest-ref.patch
 
 build:
   number: ${{ build_number }}
   script: build.sh
   string: ${{ mpi_prefix }}_h${{ hash }}_${{ build_number }}
   skip:
-    - osx
     - win
 
 requirements:
@@ -35,23 +36,29 @@ requirements:
     # The MPI compiler wrappers are only needed in the build environment when cross-compiling
     - if: build_platform != target_platform
       then: ${{ mpi }}
+    - if: osx
+      then: llvm-openmp
     - cmake >=3.27
     - ninja >=1.13
-    - pkg-config
+    - pkgconf
   host:
     - ${{ mpi }}
+    - if: osx
+      then: llvm-openmp
     # Boost headers are required by the CMake config of libint2
     - libboost-devel
     - "cosma-scalapack >=2.8 *${{ mpi_prefix }}_*"
     - "dbcsr >=2.10 *${{ mpi_prefix }}_*"
     - eigen
-    - "elpa >=2026.02.002 *${{ mpi_prefix }}_*"
+    # conda-forge's cross-compiled elpa 2026.02.002 for osx-arm64 returns NaN for larger matrices
+    - if: target_platform != "osx-arm64"
+      then: "elpa >=2026.02.002 *${{ mpi_prefix }}_*"
     - "fftw * *${{ mpi_prefix }}_*"
     - "hdf5 * *${{ mpi_prefix }}_*"
     - libint
     - libint-fortran-devel
     - "libtorch >=2.12 *cpu_generic_*"
-    - "libxc >=7.0 *cpu_*"
+    - "libxc >=7.2 *cpu_*"
     - "libxs ==1.0.0"
     - "libxsmm ==2.0.0"
     - "openblas * *openmp_*"
@@ -70,10 +77,11 @@ requirements:
       - libboost-devel
   run:
     - "cosma-scalapack >=2.8 *${{ mpi_prefix }}_*"
-    - "elpa >=2026.02.002 *${{ mpi_prefix }}_*"
+    - if: target_platform != "osx-arm64"
+      then: "elpa >=2026.02.002 *${{ mpi_prefix }}_*"
     - "fftw * *${{ mpi_prefix }}_*"
     - "libtorch >=2.12 *cpu_generic_*"
-    - "libxc >=7.0 *cpu_*"
+    - "libxc >=7.2 *cpu_*"
     - "libxs ==1.0.0"
     - "libxsmm ==2.0.0"
     - "openblas * *openmp_*"
@@ -98,6 +106,18 @@ tests:
       - export OMPI_ALLOW_RUN_AS_ROOT=1
       - export OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
       - export OMPI_MCA_plm_rsh_agent=/bin/false
+      # Avoid libfabric sockets busy-polling (MPICH) and shared-memory issues (Open MPI) on macOS CI
+      - if: osx
+        then:
+          - export FI_PROVIDER=tcp
+          - export HYDRA_LAUNCHER=fork
+          - export OMPI_MCA_btl_sm_single_copy_mechanism=none
+          - export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
+      # Work around MPICH 5.0.2 ch4/posix iqueue bug on osx-arm64 (pmodels/mpich#8169, fixed in 4ccb85cc):
+      # MAX_ALIGNMENT=8 splits 16-byte MPI_DOUBLE_COMPLEX elements across cells during BLACS MPI_PACKED receives.
+      - if: target_platform == "osx-arm64" and mpi == "mpich"
+        then:
+          - export MPIR_CVAR_NOLOCAL=1
       # Restrict UCX to TCP (disable high-performance transports)
       - export UCX_TLS=self,tcp
       # Run CP2K regression tests

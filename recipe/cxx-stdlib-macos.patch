@@ -1,0 +1,33 @@
+Subject: [PATCH] Link libc++ instead of libstdc++ when using Clang on macOS
+
+On macOS with Clang/AppleClang as the C++ compiler (and gfortran as the
+Fortran linker), C++ code links against libc++ (-lc++) rather than GNU
+libstdc++ (-lstdc++). Select the appropriate C++ standard library when
+linking Fortran executables against libcp2k.
+---
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -1964,7 +1964,13 @@
+              LINKER_LANGUAGE "Fortran"
+              OUTPUT_NAME "cp2k.${__cp2k_ext}")
+ 
+-target_link_libraries(cp2k-bin PRIVATE stdc++)
++if(APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
++  set(_cp2k_cxx_stdlib c++)
++else()
++  set(_cp2k_cxx_stdlib stdc++)
++endif()
++
++target_link_libraries(cp2k-bin PRIVATE ${_cp2k_cxx_stdlib})
+ target_link_libraries(cp2k-bin PUBLIC cp2k)
+ 
+ foreach(_app ${__CP2K_APPS})
+@@ -1983,7 +1989,7 @@
+                  POSITION_INDEPENDENT_CODE ON
+                  LINKER_LANGUAGE "Fortran"
+                  OUTPUT_NAME "${_app}.${__cp2k_ext}")
+-    target_link_libraries(${_app} PRIVATE stdc++)
++    target_link_libraries(${_app} PRIVATE ${_cp2k_cxx_stdlib})
+   endif()
+ 
+   if(CP2K_USE_ACCEL MATCHES HIP)
